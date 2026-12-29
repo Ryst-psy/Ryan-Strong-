@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ryan Strong</title>
+<meta name="claude:search" content="Ryan Strong, registro de entrenamiento de fuerza estilo StrongLifts 5×5. Se anotan pesos, series, repeticiones, fallos y sensación de rodilla, con historial, gráficos, resumen semanal y respaldo JSON. Interfaz en español para móvil.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#102a22">
+<style>
+@font-face{font-family:Barlow;font-weight:400;font-display:swap;src:url(barlow-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(barlow-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:Cinzel;font-weight:700;font-display:swap;src:url(cinzel-latin-700-normal.woff2) format('woff2')}
+
+:root{color-scheme:light;--bg:#eef0f3;--card:#fff;--tx:#17191d;--mu:#59606b;--ln:#cdd2da;--ac:#14503c;--on:#f6dc9a;--warn:#b3261e;--ok:#19733d;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#181b20;--card:#23272e;--tx:#eceef2;--mu:#a4abb7;--ln:#3b414b;--ac:#d9ad45;--on:#102a22;--warn:#ff8a80;--ok:#6fd494}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#181b20;--card:#23272e;--tx:#eceef2;--mu:#a4abb7;--ln:#3b414b;--ac:#d9ad45;--on:#102a22;--warn:#ff8a80;--ok:#6fd494}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 Barlow,system-ui,sans-serif}
+main{max-width:620px;margin:auto;padding:14px}
+h1,h2,h3{font-family:Cinzel,Georgia,serif;margin:0 0 8px}
+h1{font-size:2rem}
+nav{display:flex;gap:4px;margin-bottom:12px}
+nav button{flex:1;padding:10px 2px}
+button,input,select{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--ln);border-radius:6px;min-height:42px}
+button{cursor:pointer;font-weight:600;padding:8px 12px}
+button.p,nav button[aria-current=true]{background:var(--ac);color:var(--on);border-color:var(--ac)}
+input,select{width:100%;padding:6px 8px}
+input[type=checkbox]{width:20px;min-height:20px;vertical-align:middle}
+input[type=range]{accent-color:var(--ac);padding:0}
+.card{background:var(--card);border-radius:8px;padding:12px;margin-bottom:10px;border-left:6px solid var(--ac)}
+.g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
+label{font-size:.85rem;color:var(--mu)}
+.sets{grid-template-columns:repeat(5,1fr)}
+.lad{display:flex;gap:3px}
+.lad span{flex:1;text-align:center;border-bottom:5px solid var(--ln);color:var(--mu);font-weight:600}
+.lad .on{border-color:var(--ac);color:var(--tx)}
+.warn{color:var(--warn);font-weight:600}.ok{color:var(--ok);font-weight:600}
+.sc{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.9rem;white-space:nowrap}
+td,th{padding:7px 6px;border-bottom:1px solid var(--ln);text-align:left}
+:root:root:root{color-scheme:dark;--bg:#102a22;--card:#0b1f19;--tx:#f4f1e4;--mu:#b9c9bf;--ln:#3d6153;--ac:#d9ad45;--on:#102a22;--warn:#ff9d93;--ok:#8fe0a8}
+</style>
+</head>
+<body>
+<main>
+<h1><svg viewBox="0 0 300 300" width="56" height="56" role="img" aria-label="Logo RySt en runas cirth" style="vertical-align:middle;margin-right:10px;background:#102a22;border-radius:10px" fill="none" stroke="#d9ad45" stroke-linecap="round" stroke-linejoin="round"><circle cx="150" cy="150" r="133.5" stroke-width="5"/><circle cx="150" cy="150" r="125" stroke-width="2"/><circle cx="150" cy="150" r="16.2" stroke-width="2"/><path transform="translate(68.25 64.5) scale(.75)" stroke-width="8" d="M0 14L10 22L45 5L80 22L90 14M45 5L45 88M37 94L53 85"/><path transform="translate(177.0 60.75) scale(.75)" stroke-width="8" d="M4 12L4 62L44 40L44 94M37 99L52 91"/><path transform="translate(86.25 162.0) scale(.75)" stroke-width="8" d="M6 8L38 49L6 90M2 12L13 4M2 86L13 94"/><path transform="translate(178.5 160.5) scale(.75)" stroke-width="8" d="M8 6L8 88M8 6L40 22L50 14M2 94L17 85"/></svg>Ryan Strong</h1>
+<nav id="nav"></nav>
+<p id="msg" role="status"></p>
+<div id="v"></div>
+</main>
+<script src="chart.umd.js"></script>
+<script>
+const EX=['Sentadilla','Press de banca','Peso muerto','Press militar','Remo con barra'],
+DIA={A:[0,1,4],B:[0,3,2]},KEY='fuerza5x5',$=s=>document.querySelector(s);
+let data=[],tab='Sesión',chart,sel=0,lock=false;
+
+const num=(v,min,max)=>Math.min(max,Math.max(min,Number(v)||0));
+function clean(a){
+ if(!Array.isArray(a))throw 0;
+ return a.map(s=>{
+  if(!/^\d{4}-\d\d-\d\d$/.test(s.date))throw 0;
+  return{date:s.date,knee:num(s.knee,0,10),ex:s.ex.map(e=>{
+   const o={i:Math.trunc(num(e.i,0,4)),kg:num(e.kg,0,999),s:Math.trunc(num(e.s,1,20)),r:Math.trunc(num(e.r,1,50)),t:!!e.t};
+   const f=Math.trunc(num(e.f,0,o.s));o.h=Array.from({length:o.s},(_,n)=>Math.trunc(num(Array.isArray(e.h)?e.h[n]:f===n+1?e.fr:o.r,0,o.r)));return o})}
+ }).sort((a,b)=>a.date.localeCompare(b.date));
+}
+try{const x=localStorage.getItem(KEY);if(x)data=clean(JSON.parse(x))}catch(e){lock=true}
+function save(){
+ data=clean(data);
+ try{if(lock)throw 0;localStorage.setItem(KEY,JSON.stringify(data));return true}
+ catch(e){say('No se pudo guardar en este navegador. Exporta un respaldo en Datos.','warn');return false}
+}
+function say(t,c){const m=$('#msg');m.textContent=t;m.className=c||''}
+const ser=(s,r)=>Array.from({length:Math.min(20,Math.max(0,Math.trunc(s)||0))},(_,k)=>`<label>Serie ${k+1}<input class="h" type="number" inputmode="numeric" min="0" value="${Number(r)||0}"></label>`).join('');
+const reps=e=>e.h.reduce((a,x)=>a+x,0), vol=e=>e.kg*reps(e), total=s=>s.ex.reduce((a,e)=>a+vol(e),0);
+const hist=i=>data.flatMap(s=>s.ex.filter(e=>e.i===i).map(e=>({...e,date:s.date,knee:s.knee})));
+const done=e=>e.h.every(x=>x>=e.r)&&e.s>=5&&e.t&&e.knee<7;
+function next(i){
+ const l=hist(i).pop();
+ if(!l)return{kg:'',r:5};
+ return{kg:l.kg,r:done(l)?Math.min(8,l.r+1):l.r,ready:done(l)&&l.r>=8};
+}
+const hoy=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const lad=r=>'<div class="lad">'+[5,6,7,8].map(n=>`<span class="${n<=r?'on':''}">5×${n}</span>`).join('')+'</div>';
+
+function form(list){
+ $('#f').innerHTML=list.map(i=>{const n=next(i);return`<section class="card" data-i="${i}" data-kg="${n.kg}" data-r="${n.r}">
+ <h2>${EX[i]}</h2>${lad(n.r)}${n.ready?'<p class="ok">Listo para siguiente nivel: sube el peso.</p>':''}
+ <div class="g"><label>Peso (kg)<input name="kg" type="number" inputmode="decimal" step="0.25" min="0" value="${n.kg}"></label>
+ <label>Series<input name="s" type="number" min="1" max="20" value="5"></label>
+ <label>Reps<input name="r" type="number" min="1" max="50" value="${n.r}"></label></div>
+ <label>Reps hechas en cada serie (baja las que fallaste)</label><div class="g sets">${ser(5,n.r)}</div>
+ <label><input name="t" type="checkbox"> Buena técnica</label> <p class="vol"></p></section>`}).join('');
+ calc();
+}
+function read(){
+ return[...document.querySelectorAll('#f section')].filter(c=>c.querySelector('[name=kg]').value!=='').map(c=>{
+  const g=n=>c.querySelector(`[name=${n}]`);
+  return{i:+c.dataset.i,kg:g('kg').value,s:g('s').value,r:g('r').value,h:[...c.querySelectorAll('.h')].map(x=>x.value),t:g('t').checked,el:c}});
+}
+function calc(){
+ let t=0;
+ read().forEach(x=>{const e=clean([{date:hoy(),ex:[x]}])[0].ex[0];t+=vol(e);x.el.querySelector('.vol').textContent=`Volumen: ${vol(e)} kg`});
+ $('#tot').textContent=`Volumen total: ${t} kg`;
+}
+function sesion(){
+ const last=data.length?data[data.length-1].ex.map(e=>e.i):[],d=last.includes(1)?'B':'A';
+ $('#v').innerHTML=`<div class="g"><label>Fecha<input id="date" type="date" value="${hoy()}"></label>
+ <button data-d="A">Sesión rápida A</button><button data-d="B">Sesión rápida B</button></div>
+ <label>Ejercicio suelto<select id="one"><option value="">Elegir…</option>${EX.map((n,i)=>`<option value="${i}">${n}</option>`).join('')}</select></label>
+ <div id="f"></div>
+ <section class="card"><label>Sensación de rodilla: <b id="kv">0</b>/10 (0 sin dolor, 10 severo)<input id="knee" type="range" min="0" max="10" value="0"></label><p id="kw" class="warn" role="alert"></p></section>
+ <p><b id="tot"></b></p><button class="p" id="save" style="width:100%">Guardar sesión</button>`;
+ form(DIA[d]);
+ document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>form(DIA[b.dataset.d]));
+ $('#one').onchange=e=>e.target.value!==''&&form([+e.target.value]);
+ $('#knee').oninput=e=>{$('#kv').textContent=e.target.value;$('#kw').textContent=e.target.value>=7?'Considera reducir carga o repeticiones.':''};
+ $('#f').oninput=e=>{const c=e.target.closest('section');
+  if(e.target.name==='kg')c.querySelector('[name=r]').value=e.target.value==c.dataset.kg?c.dataset.r:5;
+  if(['kg','s','r'].includes(e.target.name))c.querySelector('.sets').innerHTML=ser(c.querySelector('[name=s]').value,c.querySelector('[name=r]').value);calc()};
+ $('#save').onclick=()=>{
+  const ex=read(),date=$('#date').value,knee=+$('#knee').value;
+  if(!date||!ex.length)return say('Indica la fecha y el peso de al menos un ejercicio.','warn');
+  if(ex.some(x=>!x.h.length||x.h.some(v=>v===''||+v<0||+v>+x.r)))return say('Revisa las series: cada una necesita entre 0 y las reps objetivo.','warn');
+  const s=clean([{date,knee,ex}])[0];data.push(s);
+  const ok=save(),ready=s.ex.filter(e=>e.r>=8&&done({...e,knee})).map(e=>EX[e.i]);
+  show('Sesión');
+  if(ok)say((ready.length?`Listo para siguiente nivel: ${ready.join(', ')}. `:'Sesión guardada. ')+(knee>=7?'Rodilla alta: considera reducir carga o repeticiones.':''),knee>=7?'warn':'ok');
+  scrollTo(0,0);
+ };
+}
+function historial(){
+ const h=hist(sel);
+ $('#v').innerHTML=`<select id="ex">${EX.map((n,i)=>`<option value="${i}" ${i===sel?'selected':''}>${n}</option>`).join('')}</select>
+ ${h.length?`<div class="card"><canvas id="c"></canvas></div><div class="sc"><table><tr><th>Fecha<th>Kg<th>Series×reps<th>Reps por serie<th>Volumen<th>Rodilla</tr>${[...h].reverse().map(e=>`<tr><td>${e.date}<td>${e.kg}<td>${e.s}×${e.r}<td>${e.h.join(', ')}<td>${vol(e)}<td>${e.knee}`).join('')}</table></div>`:'<p>Aún no hay registros. Guarda una sesión para ver tu evolución.</p>'}`;
+ $('#ex').onchange=e=>{sel=+e.target.value;historial()};
+ chart&&chart.destroy();chart=null;
+ if(!h.length)return;
+ if(!window.Chart){$('#c').replaceWith('No se pudo cargar el gráfico (revisa la conexión).');return}
+ const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+ Chart.defaults.color=css('--mu');Chart.defaults.borderColor=css('--ln');
+ const line=(label,f,c,y)=>({label,data:h.map(f),borderColor:c,backgroundColor:c,yAxisID:y});
+ chart=new Chart($('#c'),{type:'line',data:{labels:h.map(e=>e.date.slice(5)),datasets:[line('Peso (kg)',e=>e.kg,css('--ac'),'y'),line('Reps totales',reps,css('--ok'),'y1'),line('Rodilla',e=>e.knee,css('--warn'),'k')]},
+  options:{scales:{y:{title:{display:true,text:'kg'}},y1:{position:'right',grid:{display:false},title:{display:true,text:'reps'}},k:{display:false,min:0,max:10}}}});
+}
+function semana(){
+ const w={};
+ data.forEach(s=>{const d=new Date(s.date+'T12:00Z');d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);(w[d.toISOString().slice(0,10)]??=[]).push(s)});
+ $('#v').innerHTML=Object.keys(w).sort().reverse().map(k=>{const a=w[k],days=new Set(a.map(s=>s.date)).size,m=Math.max(...a.map(s=>s.knee));
+  return`<section class="card"><h2>Semana del ${k}</h2><p>Días entrenados: ${days} de 3<br>Volumen: ${a.reduce((t,s)=>t+total(s),0)} kg<br><span class="${m>=7?'warn':''}">Rodilla máxima: ${m}/10</span></p></section>`}).join('')||'<p>Aún no hay semanas registradas.</p>';
+}
+function datos(){
+ $('#v').innerHTML=`<section class="card"><h2>Respaldo</h2><p><button class="p" id="exp">Exportar JSON</button></p><label>Importar JSON (reemplaza todo)<input id="imp" type="file" accept=".json,application/json"></label></section>
+ <h2>Sesiones</h2>${data.map((s,n)=>`<section class="card"><b>${s.date}</b> · rodilla ${s.knee} · ${total(s)} kg<br>${s.ex.map(e=>EX[e.i]).join(', ')}<br><button data-n="${n}">Borrar</button></section>`).reverse().join('')}`;
+ $('#exp').onclick=async()=>{
+  const filename=`entrenamiento-${hoy()}.json`,json=JSON.stringify(data,null,1);
+  try{
+   if(window.claude?.use){const d=await claude.use('downloads');if(!d)throw 0;await d.save({filename,data:json})}
+   else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));a.download=filename;a.click()}
+  }catch(e){say('No se completó la exportación.','warn')}
+ };
+ $('#imp').onchange=async e=>{
+  try{const n=clean(JSON.parse(await e.target.files[0].text()));data=n;lock=false;const ok=save();datos();if(ok)say(`Importadas ${n.length} sesiones.`,'ok')}
+  catch(x){say('Archivo no válido. Usa un JSON exportado desde esta app.','warn')}
+ };
+ document.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{
+  if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Pulsa otra vez para borrar';return}
+  data.splice(+b.dataset.n,1);save();datos();
+ });
+}
+const V={'Sesión':sesion,Historial:historial,Semana:semana,Datos:datos};
+function show(t){
+ tab=t;say('');
+ $('#nav').innerHTML=Object.keys(V).map(k=>`<button aria-current="${k===t}">${k}</button>`).join('');
+ document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>show(b.textContent));
+ V[t]();
+ if(lock)say('No se pudieron leer los datos guardados; no se sobrescribirán. Importa un respaldo si lo tienes.','warn');
+}
+show(tab);
+</script>
+<script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');</script>
+</body>
+</html>
